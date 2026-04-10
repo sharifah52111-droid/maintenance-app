@@ -1,0 +1,127 @@
+from flask import Flask, render_template, request
+from datetime import datetime
+import os
+
+app = Flask(__name__)
+
+PASSWORD = "IT1234"
+requests_list = []
+
+@app.route('/', methods=['GET', 'POST'])
+def submit_request():
+    if request.method == 'POST':
+        name = request.form['name']
+        department = request.form['department']
+        issue = request.form['issue']
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        requests_list.append({
+            'name': name,
+            'department': department,
+            'issue': issue,
+            'timestamp': timestamp
+        })
+        return render_template('submit.html', success=True)
+    
+    return render_template('submit.html', success=False)
+
+@app.route('/view', methods=['GET', 'POST'])
+def view_requests():
+    if request.method == 'POST':
+        password = request.form['password']
+        if password == PASSWORD:
+            return render_template('view.html', requests=requests_list)
+        else:
+            return render_template('password.html', error=True)
+    return render_template('password.html', error=False)
+
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
+Flask==2.3.3
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>طلب صيانة</title>
+</head>
+<body>
+    <h1>نموذج طلب صيانة</h1>
+    
+    {% if success %}
+        <p style="color:green;">تم إرسال الطلب بنجاح!</p>
+    {% endif %}
+    
+    <form method="POST">
+        <label>الاسم:</label><br>
+        <input type="text" name="name" required><br><br>
+        
+        <label>القسم:</label><br>
+        <input type="text" name="department" required><br><br>
+        
+        <label>المشكلة:</label><br>
+        <textarea name="issue" required></textarea><br><br>
+        
+        <button type="submit">إرسال الطلب</button>
+    </form>
+    
+    <br>
+    <a href="/view">عرض الطلبات (يتطلب كلمة مرور)</a>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>كلمة المرور</title>
+</head>
+<body>
+    <h1>أدخل كلمة المرور لعرض الطلبات</h1>
+    
+    {% if error %}
+        <p style="color:red;">كلمة المرور خاطئة، حاول مرة أخرى!</p>
+    {% endif %}
+    
+    <form method="POST">
+        <input type="password" name="password" required>
+        <button type="submit">تأكيد</button>
+    </form>
+    
+    <br>
+    <a href="/">العودة لنموذج الطلب</a>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>قائمة الطلبات</title>
+</head>
+<body>
+    <h1>قائمة الطلبات</h1>
+    
+    {% if requests %}
+        <table border="1" cellpadding="5" cellspacing="0">
+            <tr>
+                <th>الاسم</th>
+                <th>القسم</th>
+                <th>المشكلة</th>
+                <th>الوقت</th>
+            </tr>
+            {% for r in requests %}
+            <tr>
+                <td>{{ r.name }}</td>
+                <td>{{ r.department }}</td>
+                <td>{{ r.issue }}</td>
+                <td>{{ r.timestamp }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>لا يوجد طلبات حتى الآن.</p>
+    {% endif %}
+    
+    <br>
+    <a href="/">العودة لنموذج الطلب</a>
+</body>
+</html>
